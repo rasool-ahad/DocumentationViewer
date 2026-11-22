@@ -1,0 +1,6 @@
+DocumentViewer
+=============
+
+The client reads public navigation and published documents from the My gateway.
+GET /api/my/documents/navigation
+GET /api/my/documents/documentviewer-guide

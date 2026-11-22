@@ -37,7 +37,7 @@ export default function DashboardPage() {
             <CardTitle className="text-lg">Documents</CardTitle>
             <CardDescription>Keep your content organized and easy to find.</CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center gap-2 border-t border-border/70 pt-5 text-sm text-muted-foreground"><span className="size-1.5 rounded-full bg-amber-400" /> Coming soon</CardContent>
+          <CardContent className="border-t border-border/70 pt-5 text-sm"><Link href="/documents" className="font-medium text-primary hover:underline">Manage documents and navigation</Link></CardContent>
         </Card>
         <Card className="border-border/70 shadow-sm">
           <CardHeader>

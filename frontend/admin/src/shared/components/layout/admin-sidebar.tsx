@@ -35,8 +35,7 @@ export function AdminSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton disabled size="lg" className="rounded-lg px-3" title="Coming soon"><FileText /><span>Documents</span></SidebarMenuButton>
-                <SidebarMenuBadge>Soon</SidebarMenuBadge>
+                <SidebarMenuButton asChild isActive={pathname.startsWith("/documents")} tooltip="Documents" size="lg" className="rounded-lg px-3 text-sm"><Link href="/documents"><FileText /><span>Documents</span></Link></SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={pathname.startsWith("/people")} tooltip="People" size="lg" className="rounded-lg px-3 text-sm"><Link href="/people/admins"><UsersRound /><span>People</span></Link></SidebarMenuButton>

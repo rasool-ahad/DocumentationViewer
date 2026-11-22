@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "@viewer/document-viewer.css";
+import "@viewer/client-shell.css";
+import "@viewer/client-theme.css";
 
 export const metadata: Metadata = {
   title: "DocViewer Admin",
