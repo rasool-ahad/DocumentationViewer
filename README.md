@@ -1,10 +1,10 @@
 # DocumentViewer
 
-This repository contains a .NET backend and a Next.js admin frontend in `frontend/admin`.
+This repository contains a .NET backend, a Next.js admin frontend in `frontend/admin`, and a public documentation frontend in `frontend/client`.
 
 The backend follows the layer layout of the neighboring Tea.ExamPlatform project. Its DDD, Redis, Guard, and ResultPattern framework source projects are included under `backend/src/0.Frameworks/`. IdentityServer and its contracts are excluded. The remaining ASP.NET Core Identity types in the DDD toolkit are separate from IdentityServer.
 
-The backend currently exposes `POST /api/admin/users/login` and `POST /api/admin/users/logout`. The Admin gateway proxies these routes to the Web API. The My gateway is configured for future `/api/my/*` endpoints; there are no My API actions yet.
+The backend exposes Admin APIs for users, documents, components, publishing, and navigation. The Admin gateway proxies these routes to the Web API. The My gateway proxies the anonymous, read-only document API at `/api/my/documents/*`.
 
 Build the backend with:
 
@@ -16,16 +16,23 @@ dotnet build backend/DocumentViewer.slnx
 
 1. Start SQL Server and Redis. Set `SqlDatabase__ConnectionString` and the `Redis` settings if the local defaults do not apply. Redis stores revoked access-token IDs until their tokens expire.
 2. In the Web API terminal, set `Jwt__SigningKey` to a random secret of at least 32 UTF-8 bytes and `SuperAdmin__Password` to the initial password, meeting the configured Identity password rules. Keep both values in environment variables or configured .NET user secrets; never commit them.
-3. Start the Web API and Admin gateway in separate terminals:
+3. Start the Web API and both gateways in separate terminals:
 
 ```powershell
 dotnet run --project backend/src/5.Presentations/DocumentViewer.WebApi --launch-profile DocumentViewer.Api.Debug
 dotnet run --project backend/src/5.Presentations/ApiGateways/DocumentViewer.ApiGateway.Admin --launch-profile DocumentViewer.ApiGateway.Admin.Debug
+dotnet run --project backend/src/5.Presentations/ApiGateways/DocumentViewer.ApiGateway.My --launch-profile DocumentViewer.ApiGateway.My.Debug
 ```
 
 With the Debug launch profiles, open the Web API Swagger UI at `https://localhost:63075/swagger` to switch between Admin and My. Each gateway also has its own Swagger UI: Admin at `https://localhost:63078/swagger` and My at `https://localhost:63071/swagger`. The gateways serve their matching documents at `/swagger/v1/swagger.json` by forwarding to the Web API, so start the Web API first. The My document has no operations until a My controller is added.
 
-In Development, the Web API applies the initial EF Core migration on startup. In every environment, startup seeds the `SuperAdmin` role and `superadmin` user if they are missing. Subsequent starts do not change the password. A configured user that already exists without the role causes startup to fail, avoiding an accidental privilege grant. For production, apply reviewed migrations during deployment and start one API instance to seed before scaling out.
+In Development, the Web API applies EF Core migrations on startup. In every environment, startup seeds the `SuperAdmin` role and `superadmin` user if they are missing. Subsequent starts do not change the password. A configured user that already exists without the role causes startup to fail, avoiding an accidental privilege grant. For production, apply reviewed migrations during deployment and start one API instance to seed before scaling out.
+
+The Debug launch profile does not apply migrations automatically. Before opening Documents with that profile, apply the schema from the `backend` directory:
+
+```powershell
+dotnet ef database update --project src/3.Infrastructures/DocumentViewer.Infrastructure.Sql --startup-project src/5.Presentations/DocumentViewer.WebApi --context DocumentViewerIdentityDbContext
+```
 
 Send a JSON body to `https://localhost:63078/api/admin/users/login`:
 
@@ -39,18 +46,30 @@ To sign out, send `POST https://localhost:63078/api/admin/users/logout` with `Au
 
 Set `Jwt__Issuer`, `Jwt__Audience`, and `Jwt__AccessTokenLifetimeMinutes` to override their defaults. The gateway's local downstream host and port are in each gateway's `ocelot.json`; update them for deployment.
 
-## Run the admin frontend
+## Run the frontends
 
 The login page is based on `docviewer-login-editable.svg`. It uses shadcn/ui components, local form state, a typed API client, and the backend's request and response envelopes. The backend authenticates with a username, so the form uses `Username` in place of the reference image's email field.
 
 ```powershell
-cd frontend/admin
-Copy-Item .env.example .env.local
+cd frontend
+Copy-Item admin/.env.example admin/.env.local
+Copy-Item client/.env.example client/.env.local
 npm install
-npm run dev
+npm run dev -w admin
+npm run dev -w client
 ```
 
-Open `http://localhost:3000/login`. `API_BASE_URL` in `.env.local` points to the Admin gateway's HTTP development profile (`http://localhost:63079`) by default. Change it for another environment and restart Next.js. Next.js proxies `/backend/*` to the gateway, so the browser can call the API on the same origin. The Web API and gateway must both be running for login to work.
+Open `http://localhost:3000/login` for the admin and `http://localhost:3001` for the public client. The client offers Light and Dark themes, defaults to the browser's color preference, and saves the user's choice locally. The admin preview uses the same theme choice. The admin's `API_BASE_URL` points to the Admin gateway (`http://localhost:63079`); the client's points to the My gateway (`http://localhost:63076`). Each Next.js app proxies `/backend/*` through its gateway on the same origin. Start the Web API and matching gateway first.
 
 Successful login stores the access token in local storage when **Remember me** is checked, or session storage otherwise. The dashboard displays the admin layout with a responsive sidebar and navbar; its feature cards are placeholders for future admin tools. Missing or expired sessions redirect to login, while signed-in users are redirected from login to the dashboard. Sign out calls the API to revoke the current token before clearing the browser session. The backend currently has no refresh token endpoint.
+
+## Manage documents and navigation
+
+Open `/documents` in the admin frontend. Create a document, add and reorder components, publish it, then use the Navigation tab to create groups, document links, and external links. The editor supports all 13 domain component types. Image, file, video, and embed components accept URLs; this feature does not upload files. The **Preview** button opens the current draft with the same document renderer used by the client. Publishing saves a snapshot of the current title, slug, description, and components for the public client; later draft edits remain private until the next publication. Version history still stores metadata only. Archiving a document hides its navigation links and prevents further editing or publication.
+
+The public endpoints are `GET /api/my/documents/navigation` and `GET /api/my/documents/{slug}` through the My gateway. Both allow anonymous requests. The navigation endpoint excludes hidden items, children of hidden groups, drafts, and archived documents. A document also requires a visible navigation link to be publicly accessible. On startup, older published documents without unpublished changes receive a snapshot from their current content. Older documents with unpublished changes require publication once before they appear in the client, since their original published content was not stored.
+
+On startup, the backend seeds an English `documentviewer-guide` document, a navigation group and link, and examples of all 13 component types. The example appears at `http://localhost:3001/documentviewer-guide`. The seed upgrades the original untouched Persian sample once, while preserving documents with admin edits on later starts. The public client and its admin preview use an English, left-to-right layout.
+
+The Admin API routes are `/api/admin/documents` and `/api/admin/navigation`. They use the same authenticated request and response envelopes as the user APIs. Slugs and publication version numbers have unique SQL indexes; publication and archive changes are transactional.
 
