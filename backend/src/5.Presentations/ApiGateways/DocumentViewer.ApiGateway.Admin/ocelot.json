@@ -1,6 +1,13 @@
 {
   "Routes": [
     {
+      "UpstreamPathTemplate": "/api/admin/rag/{everything}",
+      "UpstreamHttpMethod": [ "GET", "PUT", "POST" ],
+      "DownstreamPathTemplate": "/api/admin/rag/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 63075 } ]
+    },
+    {
       "UpstreamPathTemplate": "/api/admin/users/login",
       "UpstreamHttpMethod": [ "POST" ],
       "DownstreamPathTemplate": "/api/admin/users/login",
@@ -39,6 +46,34 @@
       "UpstreamPathTemplate": "/api/admin/users/{id}/status",
       "UpstreamHttpMethod": [ "PATCH" ],
       "DownstreamPathTemplate": "/api/admin/users/{id}/status",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 63075 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/admin/documents",
+      "UpstreamHttpMethod": [ "GET", "POST" ],
+      "DownstreamPathTemplate": "/api/admin/documents",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 63075 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/admin/documents/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "DownstreamPathTemplate": "/api/admin/documents/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 63075 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/admin/navigation",
+      "UpstreamHttpMethod": [ "GET", "POST" ],
+      "DownstreamPathTemplate": "/api/admin/navigation",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 63075 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/admin/navigation/{everything}",
+      "UpstreamHttpMethod": [ "PUT", "DELETE" ],
+      "DownstreamPathTemplate": "/api/admin/navigation/{everything}",
       "DownstreamScheme": "https",
       "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 63075 } ]
     },
