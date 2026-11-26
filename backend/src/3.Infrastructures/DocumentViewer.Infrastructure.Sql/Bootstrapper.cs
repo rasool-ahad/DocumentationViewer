@@ -3,6 +3,8 @@ using DocumentViewer.Application.Users.Admin;
 using DocumentViewer.Domain.Users;
 using DocumentViewer.Infrastructure.Sql.Commons.Context;
 using DocumentViewer.Infrastructure.Sql.Users;
+using DocumentViewer.Application.ContentManagement;
+using DocumentViewer.Infrastructure.Sql.ContentManagement;
 using Framework.DDD.Domain.Toolkits.Entities.Identity;
 using Framework.DDD.Infrastructure.Sql.Interceptors;
 using Framework.DDD.Infrastructure.Sql.UnitOfWork;
@@ -42,6 +44,7 @@ public static class Bootstrapper
         services.AddScoped<IUnitOfWork<int>>(
             provider => provider.GetRequiredService<DocumentViewerIdentityDbContext>());
         services.AddScoped<IAdminUserRepository, AdminUserRepository>();
+        services.AddScoped<IContentRepository, ContentRepository>();
 
         services.AddIdentityCore<User>()
             .AddRoles<BaseRole<int>>()

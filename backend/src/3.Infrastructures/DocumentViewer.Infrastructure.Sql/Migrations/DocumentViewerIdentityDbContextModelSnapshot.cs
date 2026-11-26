@@ -42,6 +42,13 @@ namespace DocumentViewer.Infrastructure.Sql.Migrations
                     b.Property<bool>("HasUnpublishedChanges")
                         .HasColumnType("bit");
 
+                    b.Property<string>("PublishedSlug")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("PublishedSnapshot")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("PublishedVersionNumber")
                         .HasColumnType("int");
 
@@ -67,6 +74,10 @@ namespace DocumentViewer.Infrastructure.Sql.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PublishedSlug")
+                        .IsUnique()
+                        .HasFilter("[PublishedSlug] IS NOT NULL");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -281,6 +292,71 @@ namespace DocumentViewer.Infrastructure.Sql.Migrations
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                     b.ToTable("Users", "dbo");
+                });
+
+            modelBuilder.Entity("DocumentViewer.Infrastructure.Sql.Rag.RagConfiguration", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ActiveCollection")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ChunkOverlap")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ChunkSize")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ChunkingMethod")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("ChunksWritten")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CollectionPrefix")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("DocumentsProcessed")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EmbeddingBaseUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("EmbeddingModel")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("EmbeddingProvider")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("FinishedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("StartedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("RagConfiguration", "dbo");
                 });
 
             modelBuilder.Entity("Framework.DDD.Domain.Toolkits.Entities.Identity.BaseRole<int>", b =>
