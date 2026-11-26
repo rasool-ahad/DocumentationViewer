@@ -73,3 +73,16 @@ On startup, the backend seeds an English `documentviewer-guide` document, a navi
 
 The Admin API routes are `/api/admin/documents` and `/api/admin/navigation`. They use the same authenticated request and response envelopes as the user APIs. Slugs and publication version numbers have unique SQL indexes; publication and archive changes are transactional.
 
+# RAG ingestion
+
+The admin panel has a **RAG** page with an ingestion pipeline. It reads only published document snapshots from SQL Server, converts supported document components to text, and writes embeddings to Qdrant. Each point includes document ID, published version, title, slug, URL, heading, component IDs, navigation paths/IDs, and the chunk text. Drafts and archived documents are excluded.
+
+Configure `Qdrant:Url` (default `http://localhost:6333`) and optionally `Qdrant:ApiKey`. For OpenAI embeddings, set `OpenAI:ApiKey` or the `OPENAI_API_KEY` environment variable. For Ollama, start its server, pull the chosen embedding model, and select **Ollama** in the admin RAG page. The default Ollama endpoint is `http://localhost:11434`; the embedding API base URL can be overridden in the admin page. Never put provider keys in the admin form.
+
+Embedding generation uses `Microsoft.Extensions.AI`'s `IEmbeddingGenerator<string, Embedding<float>>`. The OpenAI adapter is supplied by `Microsoft.Extensions.AI.OpenAI`; OllamaSharp supplies the Ollama adapter. Both providers use the same batch generation path, while Qdrant writes remain in the ingestion service.
+
+Run the EF migrations before using ingestion in non-development environments. Development startup applies migrations automatically. Save ingestion settings, then click **Start ingestion**. The job runs in the API process and the page polls its progress. A new Qdrant collection is created per run; `RagConfiguration.ActiveCollection` changes only after all points are written, so a failed run leaves the prior collection active. Old collections are retained for rollback and can be removed manually after checking the active name. Restarting the API during a run interrupts the job; start it again to rebuild.
+
+Run ingestion again after publishing, archiving, or changing navigation if those changes should appear in the index. The collection named by `ActiveCollection` is the one the future retrieval service should query.
+
+Chunking methods: **section headings** groups consecutive components under a heading, **paragraphs** splits each component by blank lines, and **fixed size** uses overlapping character windows. Size and overlap are character counts. The retrieval and generation tab is reserved for the next implementation step.
