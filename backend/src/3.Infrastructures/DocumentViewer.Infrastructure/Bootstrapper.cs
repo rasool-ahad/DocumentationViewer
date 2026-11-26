@@ -3,6 +3,8 @@ using DocumentViewer.Infrastructure.Sql;
 using DocumentViewer.Contract.Options;
 using DocumentViewer.Contract.Users.Admin.Services;
 using DocumentViewer.Infrastructure.Security;
+using DocumentViewer.Infrastructure.Rag;
+using DocumentViewer.Application.Rag.Ingestion;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,6 +29,8 @@ public static class Bootstrapper
             .ValidateOnStart();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddSingleton<IAccessTokenRevocationService, RedisAccessTokenRevocationService>();
+        services.AddHttpClient("rag-qdrant", client => client.Timeout = TimeSpan.FromMinutes(2));
+        services.AddSingleton<IRagIngestionService, RagIngestionService>();
         return services;
     }
 }
