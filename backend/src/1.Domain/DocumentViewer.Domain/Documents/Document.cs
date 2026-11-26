@@ -27,6 +27,8 @@ public sealed class Document : AggregateRoot<long>
     public DocumentStatus Status { get; private set; }
     public int PublishedVersionNumber { get; private set; }
     public bool HasUnpublishedChanges { get; private set; }
+    public string? PublishedSlug { get; private set; }
+    public string? PublishedSnapshot { get; private set; }
     public IReadOnlyCollection<DocumentComponent> Components => _components.AsReadOnly();
 
     private Document() { }
@@ -108,16 +110,29 @@ public sealed class Document : AggregateRoot<long>
     }
 
     // The publication use case must persist DocumentVersion with this state change in one transaction.
-    public void MarkAsPublished(int versionNumber)
+    public void MarkAsPublished(int versionNumber, string snapshot)
     {
         DomainGuard.ThrowIf.NotEqual(versionNumber == GetNextVersionNumber(), false,
             "Invalid document version number.");
+        DomainGuard.ThrowIf.NotEmpty(snapshot, "Published content is required.");
         PublishedVersionNumber = versionNumber;
+        PublishedSlug = Slug;
+        PublishedSnapshot = snapshot;
         Status = DocumentStatus.Published;
         HasUnpublishedChanges = false;
     }
 
     public void Archive() => Status = DocumentStatus.Archived;
+
+    public void RestoreLegacyPublishedSnapshot(string snapshot)
+    {
+        DomainGuard.ThrowIf.NotEqual(Status == DocumentStatus.Published && !HasUnpublishedChanges &&
+            PublishedVersionNumber > 0 && PublishedSnapshot is null, false,
+            "Only an unchanged legacy publication can be restored.");
+        DomainGuard.ThrowIf.NotEmpty(snapshot, "Published content is required.");
+        PublishedSlug = Slug;
+        PublishedSnapshot = snapshot;
+    }
 
     private DocumentComponent GetComponent(long componentId)
     {
